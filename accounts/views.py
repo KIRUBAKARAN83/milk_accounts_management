@@ -1033,6 +1033,59 @@ def confirm_entries(request):
 
 
 # =========================================================
+# PASTED TEXT ENTRY
+# =========================================================
+
+def _check_register_text(text):
+    """
+    Return (has_date, unread_lines) so that no pasted line is dropped silently.
+    A line is unread if it is neither a valid date nor a 'name quantity' row
+    below a valid date.
+    """
+    has_date, current_ok, unread = False, False, []
+    for number, line in enumerate(text.splitlines(), 1):
+        line = line.strip()
+        if not line or line.lower() in ("ml", "l"):
+            continue
+        if _DATE_RE.match(line):
+            current_ok = bool(_parse_register_text(line + "\ncheck 1"))
+            has_date = has_date or current_ok
+            if not current_ok:
+                unread.append(f"Line {number}: {line}")
+        elif not (current_ok and _ROW_RE.match(line)):
+            unread.append(f"Line {number}: {line}")
+    return has_date, unread
+
+
+@login_required(login_url='login')
+@require_http_methods(["GET", "POST"])
+def text_entry(request):
+    context = {"entry_text": ""}
+
+    if request.method == "POST":
+        text = request.POST.get("entry_text", "").strip()
+        context["entry_text"] = text
+        has_date, unread = _check_register_text(text)
+
+        if not text:
+            context["error"] = "Please paste your milk entries."
+        elif not has_date:
+            context["error"] = "Add a date line first, for example 01-january-2027."
+        elif unread and _parse_register_text(text):
+            context["error"] = "Some lines could not be read. Fix them and try again."
+            context["unread"] = unread
+        else:
+            try:
+                request.session['ai_preview'] = process_text_with_ai(text)
+                return redirect("accounts:preview_entries")
+            except Exception as e:
+                logger.exception("Text entry processing failed")
+                context["error"] = f"AI Processing Failed: {e}"
+
+    return render(request, "accounts/text_entry.html", context)
+
+
+# =========================================================
 # AI CORE — OCR.Space API
 # =========================================================
 
@@ -1434,6 +1487,11 @@ def process_file_with_ai(file_path):
     if not text_content.strip():
         raise Exception("Could not extract readable text from the document.")
 
+    return process_text_with_ai(text_content)
+
+
+def process_text_with_ai(text_content):
+    """Turn register text into preview rows (used by file upload and pasted text)."""
     # ── Step 1: deterministic parser (no AI needed for a clean register) ──
     parsed_rows = _parse_register_text(text_content)
     print(f"[PARSER] rows={len(parsed_rows)} days={len({r['date'] for r in parsed_rows})}")
