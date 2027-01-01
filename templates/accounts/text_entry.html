@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  {% include "accounts/_pwa_head.html" %}
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Text Milk Entry</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <style>
+    body { background:#f4f6f9; font-family:'Segoe UI', Tahoma, sans-serif; }
+    .wrap { max-width:720px; margin:32px auto; padding:24px; background:#fff; border-radius:12px;
+            box-shadow:0 12px 36px rgba(16,24,40,0.06); }
+    h4 { color:#1e3c72; font-weight:800; }
+    textarea { font-family:Consolas, monospace; }
+    .btn-save { background:linear-gradient(90deg,#2a5298,#1e3c72); color:#fff; font-weight:700; }
+    .btn-save:hover { color:#fff; opacity:.92; }
+    @media (max-width:720px) { .wrap { margin:16px; padding:18px; } }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <h4>📝 Text Milk Entry</h4>
+    <p class="text-muted">Paste a date line, then one name and quantity (ml) per line.</p>
+
+    {% if error %}
+      <div class="alert alert-danger" role="alert">
+        {{ error }}
+        {% if unread %}
+          <ul class="mb-0 mt-2">{% for line in unread %}<li>{{ line }}</li>{% endfor %}</ul>
+        {% endif %}
+      </div>
+    {% endif %}
+
+    <form method="post">
+      {% csrf_token %}
+      <textarea name="entry_text" class="form-control mb-3" rows="14" required
+        placeholder="01-january-2027&#10;Ml&#10;sutha   2000&#10;yezhumalai   700">{{ entry_text }}</textarea>
+      <button type="submit" class="btn btn-save">Preview entries</button>
+      <a href="{% url 'accounts:customer_list' %}" class="btn btn-outline-secondary">Cancel</a>
+    </form>
+  </main>
+</body>
+</html>
