@@ -18,6 +18,7 @@ from decimal import Decimal, InvalidOperation
 from datetime import date, timedelta
 
 from django.shortcuts import render, redirect, get_object_or_404
+from django.urls import reverse
 from django.http import JsonResponse, HttpResponse, Http404
 from django.views.decorators.http import require_http_methods
 from django.db.models import Sum
@@ -526,6 +527,22 @@ def delete_customer(request, customer_id):
 # MILK ENTRY VIEWS
 # =========================================================
 
+ENTRY_TABS = ("manual", "text", "upload", "camera")
+
+
+def _entry_page(request, tab, form=None, **extra):
+    """The single Add Entry page that holds every way of entering milk."""
+    return render(request, 'accounts/entry_form.html', {
+        'form':       form or MilkEntryForm(),
+        'active_tab': tab if tab in ENTRY_TABS else "manual",
+        **extra,
+    })
+
+
+def _entry_tab_redirect(tab):
+    return redirect(f"{reverse('accounts:add_entry')}?tab={tab}")
+
+
 @login_required(login_url='login')
 @require_http_methods(["GET", "POST"])
 def add_entry(request):
@@ -545,7 +562,8 @@ def add_entry(request):
                 return redirect('accounts:customer_list')
     else:
         form = MilkEntryForm()
-    return render(request, 'accounts/entry_form.html', {'form': form})
+    tab = request.GET.get('tab', 'manual') if request.method == 'GET' else 'manual'
+    return _entry_page(request, tab, form=form)
 
 
 @login_required(login_url='login')
@@ -896,9 +914,8 @@ def upload_entries(request):
         if source == "camera":
             image_data = request.POST.get("camera_image_data", "").strip()
             if not image_data:
-                return render(request, "accounts/upload_entries.html", {
-                    "error": "No camera image received. Please capture a photo first."
-                })
+                return _entry_page(request, "camera",
+                                   error="No camera image received. Please capture a photo first.")
 
             # Strip the data URI prefix: "data:image/jpeg;base64,<data>"
             if "," in image_data:
@@ -908,9 +925,8 @@ def upload_entries(request):
                 import base64
                 image_bytes = base64.b64decode(image_data)
             except Exception:
-                return render(request, "accounts/upload_entries.html", {
-                    "error": "Camera image data is corrupted. Please try again."
-                })
+                return _entry_page(request, "camera",
+                                   error="Camera image data is corrupted. Please try again.")
 
             filename = f"camera_{timezone.now().strftime('%Y%m%d_%H%M%S')}.jpg"
             path = default_storage.save(
@@ -922,9 +938,8 @@ def upload_entries(request):
         else:
             uploaded_file = request.FILES.get("file")
             if not uploaded_file:
-                return render(request, "accounts/upload_entries.html", {
-                    "error": "No file selected. Please choose a file or use the camera."
-                })
+                return _entry_page(request, "upload",
+                                   error="No file selected. Please choose a file or use the camera.")
 
             path = default_storage.save(
                 f"uploads/{uploaded_file.name}",
@@ -935,14 +950,13 @@ def upload_entries(request):
         try:
             extracted_data = process_file_with_ai(path)
         except Exception as e:
-            return render(request, "accounts/upload_entries.html", {
-                "error": f"AI Processing Failed: {str(e)}"
-            })
+            tab = "camera" if source == "camera" else "upload"
+            return _entry_page(request, tab, error=f"AI Processing Failed: {e}")
 
         request.session['ai_preview'] = extracted_data
         return redirect("accounts:preview_entries")
 
-    return render(request, "accounts/upload_entries.html")
+    return _entry_tab_redirect("upload")
 
 
 @login_required(login_url='login')
@@ -1060,29 +1074,31 @@ def _check_register_text(text):
 @login_required(login_url='login')
 @require_http_methods(["GET", "POST"])
 def text_entry(request):
+    if request.method != "POST":
+        return _entry_tab_redirect("text")
+
     context = {"entry_text": ""}
 
-    if request.method == "POST":
-        text = request.POST.get("entry_text", "").strip()
-        context["entry_text"] = text
-        has_date, unread = _check_register_text(text)
+    text = request.POST.get("entry_text", "").strip()
+    context["entry_text"] = text
+    has_date, unread = _check_register_text(text)
 
-        if not text:
-            context["error"] = "Please paste your milk entries."
-        elif not has_date:
-            context["error"] = "Add a date line first, for example 01-january-2027."
-        elif unread and _parse_register_text(text):
-            context["error"] = "Some lines could not be read. Fix them and try again."
-            context["unread"] = unread
-        else:
-            try:
-                request.session['ai_preview'] = process_text_with_ai(text)
-                return redirect("accounts:preview_entries")
-            except Exception as e:
-                logger.exception("Text entry processing failed")
-                context["error"] = f"AI Processing Failed: {e}"
+    if not text:
+        context["error"] = "Please paste your milk entries."
+    elif not has_date:
+        context["error"] = "Add a date line first, for example 01-january-2027."
+    elif unread and _parse_register_text(text):
+        context["error"] = "Some lines could not be read. Fix them and try again."
+        context["unread"] = unread
+    else:
+        try:
+            request.session['ai_preview'] = process_text_with_ai(text)
+            return redirect("accounts:preview_entries")
+        except Exception as e:
+            logger.exception("Text entry processing failed")
+            context["error"] = f"AI Processing Failed: {e}"
 
-    return render(request, "accounts/text_entry.html", context)
+    return _entry_page(request, "text", **context)
 
 
 # =========================================================
