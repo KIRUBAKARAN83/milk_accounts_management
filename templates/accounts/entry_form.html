@@ -5,226 +5,305 @@
   {% include "accounts/_pwa_head.html" %}
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Add Milk Entry</title>
+  <title>{{ title|default:"Add Milk Entry" }}</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
   <style>
     :root{
-      --bg:#f4f6f9;
-      --card:#ffffff;
-      --muted:#7b8a99;
-      --accent-1:#1e3c72;
-      --accent-2:#2a5298;
-      --success:#2ecc71;
-      --danger:#e63946;
-      --soft-shadow: 0 12px 36px rgba(16,24,40,0.06);
-      --radius:12px;
+      --bg:#f4f6f9; --muted:#6b7a8c; --ink:#24303a; --line:#e3e8f1;
+      --accent-1:#1e3c72; --accent-2:#2a5298; --soft:#f0f4ff; --danger:#c62f3b;
     }
+    body{ margin:0; min-height:100vh; background:var(--bg); color:var(--ink);
+          font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif; padding:24px 14px 60px; }
+    .page{ max-width:760px; margin:0 auto; }
+    .back{ display:inline-block; margin-bottom:12px; font-weight:700; font-size:14px;
+           color:var(--accent-2); text-decoration:none; }
+    .shell{ background:#fff; border-radius:18px; overflow:hidden; box-shadow:0 18px 48px rgba(16,24,40,.09); }
+    .hero{ background:linear-gradient(135deg,var(--accent-1),var(--accent-2)); color:#fff; padding:24px 28px; }
+    .hero h1{ font-size:22px; font-weight:800; margin:0; }
+    .hero p{ margin:6px 0 0; font-size:14px; opacity:.85; }
 
-    html,body{height:100%}
-    body{
-      margin:0;
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      background:var(--bg);
-      color:#24303a;
-      -webkit-font-smoothing:antialiased;
-      -moz-osx-font-smoothing:grayscale;
-    }
+    .tabs{ display:grid; grid-template-columns:repeat(4,1fr); gap:8px; padding:14px 14px 0; }
+    .tab{ border:1.5px solid var(--line); background:#fff; border-radius:12px; padding:12px 4px;
+          font-weight:700; font-size:13px; color:var(--muted); cursor:pointer; transition:.18s; }
+    .tab span{ display:block; font-size:24px; line-height:1.3; }
+    .tab:hover{ transform:translateY(-2px); border-color:#b9c8ea; }
+    .tab.active{ background:var(--soft); border-color:var(--accent-2); color:var(--accent-1); }
 
-    .form-container{
-      max-width:760px;
-      margin:48px auto;
-      background: linear-gradient(180deg,var(--card), #fbfdff);
-      padding:28px;
-      border-radius:var(--radius);
-      box-shadow:var(--soft-shadow);
-      border:1px solid rgba(16,24,40,0.03);
-      position:relative;
-      overflow:hidden;
-      animation:fadeUp .45s cubic-bezier(.2,.9,.2,1);
-    }
+    .body{ padding:22px 28px 28px; }
+    .panel{ display:none; }
+    .panel.active{ display:block; animation:rise .3s ease; }
+    @keyframes rise{ from{opacity:0; transform:translateY(8px)} to{opacity:1; transform:none} }
+    .lead-text{ color:var(--muted); font-size:14px; margin-bottom:16px; }
 
-    .form-header {
-      display:flex;
-      align-items:center;
-      justify-content:space-between;
-      gap:12px;
-      margin-bottom:18px;
-    }
-    .form-header h4 {
-      margin:0;
-      font-weight:800;
-      color:var(--accent-1);
-      font-size:20px;
-      letter-spacing:0.2px;
-    }
-    .form-sub {
-      color:var(--muted);
-      font-size:13px;
-      font-weight:600;
-    }
+    .panel p{ margin-bottom:14px; }
+    .panel label{ display:block; font-weight:700; font-size:14px; margin-bottom:6px; }
+    .form-control,.form-select{ border-radius:10px; border:1px solid var(--line); padding:12px 14px; }
+    .form-control:focus,.form-select:focus{ border-color:var(--accent-2); box-shadow:0 0 0 4px rgba(42,82,152,.12); }
+    .errorlist{ color:var(--danger); font-weight:700; margin:6px 0; padding-left:18px; }
+    textarea.register{ font-family:Consolas,Menlo,monospace; min-height:300px; }
 
-    /* Default form styling */
-    form .form-group {
-      margin-bottom:14px;
-    }
-    form label {
-      display:block;
-      font-weight:700;
-      margin-bottom:6px;
-      color:#2b3b4a;
-      font-size:14px;
-    }
-    form input.form-control,
-    form select.form-control,
-    form textarea.form-control {
-      width:100%;
-      padding:12px 14px;
-      border-radius:10px;
-      border:1px solid #e6e9ee;
-      background:transparent;
-      transition: box-shadow .18s ease, border-color .18s ease, transform .18s ease;
-      font-size:15px;
-      color: #24303a;
-      outline:none;
-      box-shadow: inset 0 -6px 12px rgba(0,0,0,0.02);
-    }
-    form textarea.form-control { min-height:110px; resize:vertical; }
+    .primary{ width:100%; border:0; border-radius:12px; padding:14px; margin-top:16px; color:#fff;
+              font-weight:800; background:linear-gradient(135deg,var(--accent-1),var(--accent-2));
+              box-shadow:0 8px 22px rgba(30,60,114,.2); transition:.18s; }
+    .primary:hover{ transform:translateY(-2px); }
+    .primary:disabled{ opacity:.5; transform:none; cursor:not-allowed; }
+    .chip{ border:1.5px solid var(--line); background:#fff; border-radius:10px; padding:8px 14px;
+           font-weight:700; font-size:13px; color:var(--accent-1); cursor:pointer; }
+    .chip:disabled{ opacity:.45; cursor:not-allowed; }
+    .row-actions{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
 
-    form input.form-control:focus,
-    form select.form-control:focus,
-    form textarea.form-control:focus {
-      border-color: var(--accent-2);
-      box-shadow: 0 10px 30px rgba(42,82,152,0.06);
-      transform: translateY(-2px);
-    }
+    .drop{ position:relative; display:block; text-align:center; padding:42px 20px; cursor:pointer;
+           border:2.5px dashed #c3d1f3; border-radius:14px; background:#f8faff; transition:.18s; }
+    .drop:hover,.drop.over,.drop:focus-within{ border-color:var(--accent-2); background:var(--soft); }
+    .drop input{ position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+    .drop .big{ font-size:46px; display:block; }
+    .drop strong{ display:block; color:var(--accent-1); }
+    .drop small{ color:var(--muted); }
 
-    .hint { font-size:13px; color:var(--muted); margin-top:6px; }
+    video, #shot{ width:100%; max-height:340px; border-radius:14px; background:#0f172a; object-fit:contain; }
+    .hidden{ display:none !important; }
 
-    .actions {
-      display:flex;
-      gap:12px;
-      margin-top:12px;
-      align-items:center;
-    }
-    .btn-save {
-      background: linear-gradient(90deg,var(--accent-2),var(--accent-1));
-      color:#fff;
-      border:none;
-      padding:10px 16px;
-      border-radius:10px;
-      font-weight:800;
-      box-shadow: 0 12px 36px rgba(30,60,114,0.12);
-      transition: transform .18s ease, box-shadow .18s ease;
-    }
-    .btn-save:hover { transform: translateY(-4px); box-shadow: 0 22px 48px rgba(30,60,114,0.14); }
-
-    .btn-cancel {
-      background:transparent;
-      border:1px solid #e6e9ee;
-      color:#24303a;
-      padding:10px 14px;
-      border-radius:10px;
-      font-weight:700;
-    }
-    .btn-cancel:hover { transform: translateY(-3px); background: rgba(16,24,40,0.02); }
-
-    /* Small helper for form.as_p output */
-    .form-container p { margin-bottom:12px; }
-    .form-container .errorlist { margin:6px 0 0; color:var(--danger); font-weight:700; }
-
-    /* Decorative */
-    .corner-deco {
-      position:absolute;
-      right:-120px;
-      top:-80px;
-      width:320px;
-      height:320px;
-      background: radial-gradient(circle at 20% 20%, rgba(42,82,152,0.06), transparent 20%), linear-gradient(135deg, rgba(30,60,114,0.04), transparent 40%);
-      transform: rotate(12deg);
-      pointer-events:none;
-    }
-
-    @keyframes fadeUp{
-      from{opacity:0;transform:translateY(10px)}
-      to{opacity:1;transform:translateY(0)}
-    }
-
-    @media (max-width:720px){
-      .form-container { margin:20px 16px; padding:18px; }
-      .form-header { flex-direction:column; align-items:flex-start; gap:8px; }
-      .actions { flex-direction:column; }
-      .btn-save, .btn-cancel { width:100%; }
+    @media (max-width:560px){
+      .body{ padding:18px 16px 22px; } .hero{ padding:20px 18px; }
+      .tabs{ gap:6px; padding:12px 10px 0; } .tab{ font-size:11px; }
     }
   </style>
 </head>
 <body>
-  <main class="form-container" role="main" aria-labelledby="addEntryTitle">
-    <div class="corner-deco" aria-hidden="true"></div>
+<div class="page">
+  <a class="back" href="{% url 'accounts:home' %}">← Dashboard</a>
 
-    <div class="form-header">
-      <h4 id="addEntryTitle">➕ Add Milk Entry</h4>
-      <div class="form-sub">Quick keys: Ctrl+S → Save, Esc → Cancel</div>
+  <main class="shell">
+    <header class="hero">
+      {% if form.instance.pk %}
+        <h1>✏️ Edit Milk Entry</h1>
+        <p>Change the details and save.</p>
+      {% else %}
+        <h1>🥛 Add Milk Entry</h1>
+        <p>Type one entry, paste a whole day, or let AI read your register.</p>
+      {% endif %}
+    </header>
+
+    {% if not form.instance.pk %}
+    <nav class="tabs" role="tablist" aria-label="Entry method">
+      <button type="button" role="tab" class="tab {% if active_tab == 'manual' or not active_tab %}active{% endif %}" data-tab="manual"><span>✍️</span>Manual</button>
+      <button type="button" role="tab" class="tab {% if active_tab == 'text' %}active{% endif %}" data-tab="text"><span>📝</span>Paste Text</button>
+      <button type="button" role="tab" class="tab {% if active_tab == 'upload' %}active{% endif %}" data-tab="upload"><span>🤖</span>AI Upload</button>
+      <button type="button" role="tab" class="tab {% if active_tab == 'camera' %}active{% endif %}" data-tab="camera"><span>📷</span>Camera</button>
+    </nav>
+    {% endif %}
+
+    <div class="body">
+      {% if error %}
+        <div class="alert alert-danger" role="alert">
+          ⚠️ {{ error }}
+          {% if unread %}
+            <ul class="mb-0 mt-2">{% for line in unread %}<li>{{ line }}</li>{% endfor %}</ul>
+          {% endif %}
+        </div>
+      {% endif %}
+
+      <!-- Manual -->
+      <section id="panel-manual" class="panel {% if active_tab == 'manual' or not active_tab %}active{% endif %}">
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {{ form.as_p }}
+          <button type="submit" class="primary">💾 Save Entry</button>
+        </form>
+      </section>
+
+      {% if not form.instance.pk %}
+      <!-- Paste text -->
+      <section id="panel-text" class="panel {% if active_tab == 'text' %}active{% endif %}">
+        <div class="lead-text">A date line first, then one name and quantity (ml) on each line. You can check everything before it is saved.</div>
+        <div class="row-actions">
+          <button type="button" class="chip" id="todayBtn">📅 Insert today's date</button>
+          <button type="button" class="chip" id="clearBtn">✕ Clear</button>
+        </div>
+        <form method="post" action="{% url 'accounts:text_entry' %}">
+          {% csrf_token %}
+          <textarea id="entryText" name="entry_text" class="form-control register" required
+            placeholder="01-january-2027&#10;Ml&#10;sutha        2000&#10;yezhumalai   700">{{ entry_text }}</textarea>
+          <button type="submit" class="primary">👀 Preview Entries</button>
+        </form>
+      </section>
+
+      <!-- File upload -->
+      <section id="panel-upload" class="panel {% if active_tab == 'upload' %}active{% endif %}">
+        <div class="lead-text">Upload a register photo, PDF, Word, Excel or text file. Tamil and English are supported.</div>
+        <form method="post" enctype="multipart/form-data" action="{% url 'accounts:upload_entries' %}">
+          {% csrf_token %}
+          <input type="hidden" name="source" value="file">
+          <label class="drop" id="drop">
+            <input type="file" id="fileInput" name="file" required
+                   accept="image/*,.pdf,.docx,.doc,.xlsx,.xls,.ods,.csv,.tsv,.txt,.rtf,.odt">
+            <span class="big">📄</span>
+            <strong id="fileLabel">Drag a file here or tap to choose</strong>
+            <small>JPG, PNG, PDF, DOCX, XLSX, CSV, TXT and more</small>
+          </label>
+          <button type="submit" class="primary" id="fileBtn" disabled>🚀 Process with AI</button>
+        </form>
+      </section>
+
+      <!-- Camera -->
+      <section id="panel-camera" class="panel {% if active_tab == 'camera' %}active{% endif %}">
+        <div class="lead-text">Hold the register flat in good light, then capture it.</div>
+        <div class="row-actions">
+          <button type="button" class="chip" id="startBtn">📷 Open camera</button>
+          <button type="button" class="chip" id="flipBtn" disabled>🔄 Flip</button>
+          <button type="button" class="chip" id="stopBtn" disabled>✕ Stop</button>
+        </div>
+        <div id="camError" class="alert alert-danger hidden" role="alert"></div>
+        <div id="live" class="hidden">
+          <video id="video" autoplay playsinline muted></video>
+          <button type="button" class="primary" id="captureBtn">📸 Capture</button>
+        </div>
+        <form id="cameraForm" class="hidden" method="post" action="{% url 'accounts:upload_entries' %}">
+          {% csrf_token %}
+          <input type="hidden" name="source" value="camera">
+          <input type="hidden" name="camera_image_data" id="imageData">
+          <img id="shot" alt="Captured register photo">
+          <button type="submit" class="primary">🚀 Process Photo with AI</button>
+        </form>
+      </section>
+      {% endif %}
     </div>
-
-    <form id="milkForm" method="post" novalidate>
-      {% csrf_token %}
-
-      {# Render form using as_p to keep backend unchanged and avoid template-side widget manipulation #}
-      {{ form.as_p }}
-
-      <div class="actions">
-        <button id="saveBtn" type="submit" class="btn-save" aria-label="Save entry">💾 Save</button>
-        <a id="cancelBtn" href="{% url 'accounts:customer_list' %}" class="btn-cancel" role="button" aria-label="Cancel and go back">Cancel</a>
-      </div>
-
-      <div class="hint" aria-hidden="false">Server validates required fields.</div>
-    </form>
   </main>
+</div>
 
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-  <script>
-    // Keyboard shortcuts
-    document.addEventListener('keydown', function(e) {
-      // Ctrl + S → Save form
-      if (e.ctrlKey && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 's') {
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const isEdit = {% if form.instance.pk %}true{% else %}false{% endif %};
+
+  // Bootstrap classes for the Django-rendered fields
+  document.querySelectorAll('#panel-manual input:not([type=hidden]), #panel-manual textarea')
+    .forEach(el => el.classList.add('form-control'));
+  document.querySelectorAll('#panel-manual select').forEach(el => el.classList.add('form-select'));
+
+  const pad = n => String(n).padStart(2, '0');
+  const now = new Date();
+  const dateInput = $('id_date_input');
+  if (!isEdit && dateInput && !dateInput.value) {
+    dateInput.value = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+  }
+
+  document.addEventListener('keydown', e => {
+    const key = e.key.toLowerCase();
+    if (e.ctrlKey && !e.shiftKey && !e.altKey) {
+      if (key === 's') {
         e.preventDefault();
-        const form = document.getElementById('milkForm');
-        if (form) form.requestSubmit ? form.requestSubmit() : form.submit();
+        const form = document.querySelector('.panel.active form');
+        if (form && !form.classList.contains('hidden')) form.requestSubmit();
+      } else if (key === 'd') {
+        e.preventDefault(); location.href = "{% url 'accounts:home' %}";
+      } else if (key === 'm') {
+        e.preventDefault(); location.href = "{% url 'accounts:monthly_summary' %}";
       }
+    } else if (key === 'escape' && !($('entryText') && $('entryText').value.trim())) {
+      location.href = "{% url 'accounts:customer_list' %}";
+    }
+  });
 
-      // Esc → Cancel (redirect to customer list)
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        window.location.href = "{% url 'accounts:customer_list' %}";
-      }
+  if (isEdit) return;
 
-      // Ctrl + D → Redirect to Dashboard (home)
-      if (e.ctrlKey && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'd') {
-        e.preventDefault();
-        window.location.href = "{% url 'accounts:home' %}";
-      }
+  // Tabs
+  document.querySelectorAll('.tab').forEach(tab => tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t === tab));
+    document.querySelectorAll('.panel').forEach(p =>
+      p.classList.toggle('active', p.id === 'panel-' + tab.dataset.tab));
+    history.replaceState(null, '', "{% url 'accounts:add_entry' %}?tab=" + tab.dataset.tab);
+    if (tab.dataset.tab !== 'camera') stopCamera();
+  }));
 
-      // Ctrl + M → Redirect to Monthly Summary
-      if (e.ctrlKey && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'm') {
-        e.preventDefault();
-        window.location.href = "{% url 'accounts:monthly_summary' %}";
-      }
-    });
+  // Paste text
+  const text = $('entryText');
+  $('todayBtn').addEventListener('click', () => {
+    const month = now.toLocaleString('en-US', { month: 'long' }).toLowerCase();
+    const line = pad(now.getDate()) + '-' + month + '-' + now.getFullYear();
+    text.value = (text.value.trim() ? text.value.trimEnd() + '\n\n' : '') + line + '\n';
+    text.focus();
+  });
+  $('clearBtn').addEventListener('click', () => { text.value = ''; text.focus(); });
 
-    // Enhance form fields client-side: add bootstrap classes to inputs rendered by Django forms
-    (function enhanceFormControls(){
-      const container = document.querySelector('.form-container');
-      if (!container) return;
-      const inputs = container.querySelectorAll('input, select, textarea');
-      inputs.forEach(function(el){
-        if (el.type === 'hidden') return;
-        if (!el.classList.contains('form-control')) el.classList.add('form-control');
-        if (!el.getAttribute('aria-label')) {
-          const label = container.querySelector('label[for="' + (el.id || '') + '"]');
-          if (label && label.textContent) el.setAttribute('aria-label', label.textContent.trim());
-        }
+  // File upload
+  const drop = $('drop'), fileInput = $('fileInput');
+  function showFile() {
+    const file = fileInput.files[0];
+    $('fileLabel').textContent = file ? file.name : 'Drag a file here or tap to choose';
+    $('fileBtn').disabled = !file;
+  }
+  fileInput.addEventListener('change', showFile);
+  drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+  drop.addEventListener('drop', e => {
+    e.preventDefault();
+    drop.classList.remove('over');
+    if (e.dataTransfer.files.length) { fileInput.files = e.dataTransfer.files; showFile(); }
+  });
+
+  // Camera
+  const video = $('video');
+  let stream = null, facing = 'environment';
+
+  function setCamera(on) {
+    $('live').classList.toggle('hidden', !on);
+    $('startBtn').disabled = on;
+    $('flipBtn').disabled = !on;
+    $('stopBtn').disabled = !on;
+  }
+  function stopCamera() {
+    if (stream) stream.getTracks().forEach(t => t.stop());
+    stream = null;
+    video.srcObject = null;
+    setCamera(false);
+  }
+  async function startCamera() {
+    stopCamera();
+    $('camError').classList.add('hidden');
+    $('cameraForm').classList.add('hidden');
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: facing, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false
       });
-    })();
-  </script>
+      // The tab may have been left while the permission prompt was open
+      if (!$('panel-camera').classList.contains('active')) return stopCamera();
+      video.srcObject = stream;
+      setCamera(true);
+    } catch (err) {
+      $('camError').textContent = 'Could not open the camera. Allow camera access, or use AI Upload instead.';
+      $('camError').classList.remove('hidden');
+    }
+  }
+  $('startBtn').addEventListener('click', startCamera);
+  $('stopBtn').addEventListener('click', stopCamera);
+  $('flipBtn').addEventListener('click', () => {
+    facing = facing === 'environment' ? 'user' : 'environment';
+    startCamera();
+  });
+  $('captureBtn').addEventListener('click', () => {
+    if (!video.videoWidth) return;
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext('2d').drawImage(video, 0, 0);
+    $('imageData').value = $('shot').src = canvas.toDataURL('image/jpeg', 0.92);
+    stopCamera();
+    $('cameraForm').classList.remove('hidden');
+  });
+
+  // Stop double submits while the AI is working
+  document.querySelectorAll('.panel form').forEach(form => form.addEventListener('submit', () => {
+    const button = form.querySelector('.primary');
+    button.dataset.label = button.textContent;
+    button.disabled = true;
+    button.textContent = '⏳ Processing…';
+  }));
+  window.addEventListener('pageshow', e => {
+    if (!e.persisted) return;
+    document.querySelectorAll('[data-label]').forEach(b => { b.disabled = false; b.textContent = b.dataset.label; });
+  });
+})();
+</script>
 </body>
 </html>
