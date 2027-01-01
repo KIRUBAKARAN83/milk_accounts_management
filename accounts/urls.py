@@ -39,6 +39,7 @@ urlpatterns = [
     # AI Upload System
     # =============================
     path('entries/upload/', views.upload_entries, name='upload_entries'),
+    path('entries/text/', views.text_entry, name='text_entry'),
     path('entries/preview/', views.preview_entries, name='preview_entries'),
     path('entries/confirm/', views.confirm_entries, name='confirm_entries'),
     path('calculator/', views.calculator_view, name='calculator'),
